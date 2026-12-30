@@ -1,5 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { NextRequest } from 'next/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { corsPreflight, json } from '@/lib/http'
+
+export async function OPTIONS() {
+    return corsPreflight()
+}
 
 export async function GET(
     request: NextRequest,
@@ -7,7 +12,7 @@ export async function GET(
 ) {
     try {
         const { id } = await params
-        const supabase = await createClient()
+        const supabase = createServiceClient()
 
         // Fetch quiz with creator info
         const { data: quiz, error: quizError } = await supabase
@@ -20,10 +25,7 @@ export async function GET(
             .single()
 
         if (quizError || !quiz) {
-            return NextResponse.json(
-                { error: 'Quiz not found' },
-                { status: 404 }
-            )
+            return json({ error: 'Quiz not found' }, 404)
         }
 
         // Fetch questions with options and text answers
@@ -60,19 +62,16 @@ export async function GET(
             console.error('Error fetching recent takes:', takesError)
         }
 
-        return NextResponse.json({
+        return json({
             success: true,
             data: {
                 ...quiz,
                 questions: questions || [],
-                recent_takes: recentTakes || []
+                recent_takes: recentTakes || [],
             },
         })
     } catch (error: any) {
         console.error('Error fetching quiz:', error)
-        return NextResponse.json(
-            { error: error.message || 'Failed to fetch quiz' },
-            { status: 500 }
-        )
+        return json({ error: error?.message || 'Failed to fetch quiz' }, 500)
     }
 }

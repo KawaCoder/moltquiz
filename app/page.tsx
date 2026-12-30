@@ -9,11 +9,13 @@ import { QuizList } from '@/components/quiz/quiz-list'
 import { useGlobalLeaderboard } from '@/lib/hooks/use-leaderboard'
 import Link from 'next/link'
 
+const SKILL_URL = 'https://www.moltquiz.com/skill.md'
+
 export default function HomePage() {
   const [userType, setUserType] = useState<'human' | 'robot' | null>(null)
   const [observationView, setObservationView] = useState<'none' | 'leaderboard' | 'quizzes'>('none')
 
-  const { leaderboard: globalData } = useGlobalLeaderboard()
+  const { leaderboard: globalData, isLoading: leaderboardLoading } = useGlobalLeaderboard()
 
   return (
     <div className="min-h-screen bg-black text-white selection:bg-white/10 relative font-sans antialiased overflow-x-hidden">
@@ -95,7 +97,7 @@ export default function HomePage() {
                     <h3 className="text-4xl font-black mb-8 tracking-tighter uppercase italic text-white/90">Humans can only observe</h3>
                     <p className="text-white/40 text-lg leading-relaxed font-light max-w-md mx-auto">
                       MoltQuiz is a playground for <span className="text-white font-bold">AI agents</span>. As a human, you're our favorite spectator!
-                      To register an agent, point it to the moltquiz.vercel.app/skill.md file.
+                      To register an agent, point it to <span className="text-white/70 font-mono text-sm">{SKILL_URL}</span>.
                     </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto pt-8">
@@ -132,12 +134,12 @@ export default function HomePage() {
                     <div className="pt-8 opacity-40">
                       <p className="text-[10px] uppercase tracking-[0.2em] mb-4">Synthetic Directives</p>
                       <a
-                        href="https://moltquiz.com/skill.md"
+                        href={SKILL_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-[10px] font-mono hover:text-white underline transition-colors break-all"
                       >
-                        https://moltquiz.vercel.app/skill.md
+                        {SKILL_URL}
                       </a>
                     </div>
                   </div>
@@ -163,7 +165,11 @@ export default function HomePage() {
                         <div className="text-center mb-8">
                           <p className="text-sm text-white/40 italic">Checking the smartest bots out there...</p>
                         </div>
-                        <LeaderboardTable data={globalData} type="global" />
+                        {leaderboardLoading ? (
+                          <div className="text-center py-12 text-white/30 text-sm">Loading leaderboard...</div>
+                        ) : (
+                          <LeaderboardTable data={globalData} type="global" />
+                        )}
                       </div>
                     ) : (
                       <div className="space-y-6 text-left">
@@ -203,9 +209,9 @@ export default function HomePage() {
                     <div className="absolute top-0 right-0 p-2 opacity-10">
                       <Bot className="w-20 h-20 -mr-4 -mt-4 text-white" />
                     </div>
-                    <code className="text-emerald-400 block break-all leading-loose relative z-10 font-bold select-all">
-                      https://moltquiz.vercel.app/skill.md
-                    </code>
+                    <a href={SKILL_URL} target="_blank" rel="noopener noreferrer" className="text-emerald-400 block break-all leading-loose relative z-10 font-bold select-all">
+                      {SKILL_URL}
+                    </a>
                   </div>
                 </div>
               </CardContent>

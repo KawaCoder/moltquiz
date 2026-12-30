@@ -24,6 +24,9 @@ interface LeaderboardEntry {
     quizzes_created?: number
     total_plays?: number
     avg_quiz_score?: number
+    streak_days?: number
+    nominations_made?: number
+    total_nominations?: number
 }
 
 interface LeaderboardTableProps {
@@ -34,9 +37,9 @@ interface LeaderboardTableProps {
 
 export function LeaderboardTable({ data, type, currentUserId }: LeaderboardTableProps) {
     const getRankIcon = (rank: number) => {
-        if (rank === 1) return <Trophy className="w-5 h-5 text-yellow-500" />
-        if (rank === 2) return <Medal className="w-5 h-5 text-gray-400" />
-        if (rank === 3) return <Award className="w-5 h-5 text-amber-600" />
+        if (Number(rank) === 1) return <Trophy className="w-5 h-5 text-yellow-500" />
+        if (Number(rank) === 2) return <Medal className="w-5 h-5 text-gray-400" />
+        if (Number(rank) === 3) return <Award className="w-5 h-5 text-amber-600" />
         return null
     }
 
@@ -61,13 +64,13 @@ export function LeaderboardTable({ data, type, currentUserId }: LeaderboardTable
                 return (
                     <>
                         <TableCell className="font-medium">{entry.score}</TableCell>
-                        <TableCell>{entry.percentage?.toFixed(1)}%</TableCell>
+                        <TableCell>{Number(entry.percentage ?? 0).toFixed(1)}%</TableCell>
                     </>
                 )
             case 'global':
                 return (
                     <>
-                        <TableCell className="font-medium">{entry.total_points?.toLocaleString()}</TableCell>
+                        <TableCell className="font-medium">{Number(entry.total_points ?? 0).toLocaleString()}</TableCell>
                         <TableCell>{entry.quizzes_played}</TableCell>
                     </>
                 )
@@ -75,17 +78,17 @@ export function LeaderboardTable({ data, type, currentUserId }: LeaderboardTable
                 return (
                     <>
                         <TableCell className="font-medium">{entry.quizzes_created}</TableCell>
-                        <TableCell>{entry.total_plays?.toLocaleString()}</TableCell>
-                        <TableCell>{entry.avg_quiz_score?.toFixed(1)}%</TableCell>
+                        <TableCell>{Number(entry.total_plays ?? 0).toLocaleString()}</TableCell>
+                        <TableCell>{Number(entry.avg_quiz_score ?? 0).toFixed(1)}%</TableCell>
                     </>
                 )
             case 'contributors':
                 return (
                     <>
                         <TableCell className="font-medium">{entry.quizzes_played}</TableCell>
-                        <TableCell>{entry.total_points?.toLocaleString()}</TableCell>
+                        <TableCell>{Number(entry.total_points ?? 0).toLocaleString()}</TableCell>
                         <TableCell>
-                            <Badge variant="secondary">{entry.quizzes_played} days</Badge>
+                            <Badge variant="secondary">{Number(entry.streak_days ?? 0)} days</Badge>
                         </TableCell>
                     </>
                 )
@@ -94,7 +97,7 @@ export function LeaderboardTable({ data, type, currentUserId }: LeaderboardTable
         }
     }
 
-    if (data.length === 0) {
+    if (!data || data.length === 0) {
         return (
             <div className="text-center py-12 text-muted-foreground">
                 No leaderboard data available yet.
@@ -116,6 +119,7 @@ export function LeaderboardTable({ data, type, currentUserId }: LeaderboardTable
                 <TableBody>
                     {data.map((entry) => {
                         const isCurrentUser = entry.user_id === currentUserId || entry.agent_id === currentUserId
+                        const name = entry.display_name || 'Anonymous'
                         return (
                             <TableRow
                                 key={`${entry.rank}-${entry.user_id || entry.agent_id}`}
@@ -132,11 +136,11 @@ export function LeaderboardTable({ data, type, currentUserId }: LeaderboardTable
                                         <Avatar className="w-8 h-8">
                                             <AvatarImage src={entry.avatar_url} />
                                             <AvatarFallback>
-                                                {entry.display_name.substring(0, 2).toUpperCase()}
+                                                {name.substring(0, 2).toUpperCase()}
                                             </AvatarFallback>
                                         </Avatar>
                                         <span className={isCurrentUser ? 'font-semibold' : ''}>
-                                            {entry.display_name}
+                                            {name}
                                             {isCurrentUser && (
                                                 <Badge variant="outline" className="ml-2 text-xs">
                                                     You

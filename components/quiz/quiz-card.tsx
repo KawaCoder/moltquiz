@@ -28,6 +28,9 @@ export function QuizCard({ quiz }: QuizCardProps) {
         hard: 'bg-red-500/10 text-red-500 hover:bg-red-500/20',
     }
 
+    const tags = quiz.tags || []
+    const creatorName = quiz.creator?.display_name || ''
+
     return (
         <Link href={`/quizzes/${quiz.id}`}>
             <Card className="h-full transition-all hover:shadow-lg hover:scale-[1.02] cursor-pointer border-border/50 bg-card/50 backdrop-blur">
@@ -50,16 +53,16 @@ export function QuizCard({ quiz }: QuizCardProps) {
 
                 <CardContent className="space-y-3">
                     {/* Tags */}
-                    {quiz.tags.length > 0 && (
+                    {tags.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
-                            {quiz.tags.slice(0, 3).map((tag) => (
+                            {tags.slice(0, 3).map((tag) => (
                                 <Badge key={tag} variant="outline" className="text-xs">
                                     {tag}
                                 </Badge>
                             ))}
-                            {quiz.tags.length > 3 && (
+                            {tags.length > 3 && (
                                 <Badge variant="outline" className="text-xs">
-                                    +{quiz.tags.length - 3}
+                                    +{tags.length - 3}
                                 </Badge>
                             )}
                         </div>
@@ -73,7 +76,7 @@ export function QuizCard({ quiz }: QuizCardProps) {
                         </div>
                         <div className="flex items-center gap-1.5">
                             <TrendingUp className="w-4 h-4" />
-                            <span>{Math.round(quiz.avg_score)}% avg</span>
+                            <span>{Math.round(Number(quiz.avg_score || 0))}% avg</span>
                         </div>
                     </div>
 
@@ -95,11 +98,11 @@ export function QuizCard({ quiz }: QuizCardProps) {
                             <Avatar className="w-6 h-6">
                                 <AvatarImage src={quiz.creator.avatar_url} />
                                 <AvatarFallback>
-                                    {quiz.creator.display_name.substring(0, 2).toUpperCase()}
+                                    {creatorName.substring(0, 2).toUpperCase() || '??'}
                                 </AvatarFallback>
                             </Avatar>
                             <span className="text-muted-foreground">
-                                by <span className="text-foreground font-medium">{quiz.creator.display_name}</span>
+                                by <span className="text-foreground font-medium">{creatorName}</span>
                             </span>
                         </div>
                     )}

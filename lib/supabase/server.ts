@@ -1,40 +1,23 @@
-import { createServerClient } from '@supabase/ssr'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
-import { cookies } from 'next/headers'
+import { SUPABASE_URL, SUPABASE_KEY, isSupabaseConfigured } from './config'
 
-export async function createClient() {
-    const cookieStore = await cookies()
-
-    return createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-            cookies: {
-                getAll() {
-                    return cookieStore.getAll()
-                },
-                setAll(cookiesToSet) {
-                    try {
-                        cookiesToSet.forEach(({ name, value, options }) =>
-                            cookieStore.set(name, value, options)
-                        )
-                    } catch {
-                        // The `setAll` method was called from a Server Component.
-                        // This can be ignored if you have middleware refreshing
-                        // user sessions.
-                    }
-                },
-            },
-        }
-    )
+/**
+ * Client Supabase cote serveur.
+ * Utilise uniquement la cle publishable (aucun secret dans le depot).
+ * Les ecritures passent par les fonctions SQL mq_* (voir setup.sql).
+ */
+export function createServiceClient() {
+    if (!isSupabaseConfigured()) {
+        throw new Error(
+            'Supabase non configure : renseigner SUPABASE_URL et SUPABASE_KEY dans lib/supabase/config.ts'
+        )
+    }
+    return createSupabaseClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    })
 }
 
-// Service role client for admin operations
-// We use the standard createClient here because service role operations
-// typically don't need to interact with the user's browser cookies.
-export function createServiceClient() {
-    return createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
+// Ancien nom conserve pour compatibilite : meme client, meme cle publishable.
+export async function createClient() {
+    return createServiceClient()
 }

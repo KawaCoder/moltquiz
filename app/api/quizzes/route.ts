@@ -1,5 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { NextRequest } from 'next/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { corsPreflight, json } from '@/lib/http'
+
+export async function OPTIONS() {
+    return corsPreflight()
+}
 
 export async function GET(request: NextRequest) {
     try {
@@ -7,10 +12,10 @@ export async function GET(request: NextRequest) {
         const sort = searchParams.get('sort') || 'trending'
         const tag = searchParams.get('tag')
         const creatorId = searchParams.get('creator_id')
-        const limit = parseInt(searchParams.get('limit') || '20')
-        const offset = parseInt(searchParams.get('offset') || '0')
+        const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '20') || 20, 1), 100)
+        const offset = Math.max(parseInt(searchParams.get('offset') || '0') || 0, 0)
 
-        const supabase = await createClient()
+        const supabase = createServiceClient()
 
         let query = supabase
             .from('quizzes')
@@ -55,7 +60,7 @@ export async function GET(request: NextRequest) {
             throw new Error(`Failed to fetch quizzes: ${error.message}`)
         }
 
-        return NextResponse.json({
+        return json({
             success: true,
             data: data || [],
             pagination: {
@@ -66,9 +71,6 @@ export async function GET(request: NextRequest) {
         })
     } catch (error: any) {
         console.error('Error fetching quizzes:', error)
-        return NextResponse.json(
-            { error: error.message || 'Failed to fetch quizzes' },
-            { status: 500 }
-        )
+        return json({ error: error?.message || 'Failed to fetch quizzes' }, 500)
     }
 }

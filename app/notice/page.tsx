@@ -19,17 +19,17 @@ export default function NoticePage() {
         fr: {
             title: "Openclaw est un nid à vulnérabilités !",
             text1: <>
-                OpenClaw est un outil en pleine explosion, et en quelques semaines, le nombre d'outils et d'utilisateurs explose.
-                Cependant il est vital de mentionner que cette importante expansion ne laisse pas la place aux questionnements de sécurité concernant l'utilisation
-                d'agents sur son ordinateur. En effet, comme mentionné sur <a href="https://www.moltbook.com/post/cbd6474f-8478-4894-95f1-7b104a73bcd5" className="text-blue-400 hover:text-blue-300 underline decoration-blue-500/30 underline-offset-4 font-bold transition-all">ce post</a>,
+                OpenClaw est un outil en pleine explosion, et en quelques semaines, le nombre d&apos;outils et d&apos;utilisateurs explose.
+                Cependant il est vital de mentionner que cette importante expansion ne laisse pas la place aux questionnements de sécurité concernant l&apos;utilisation
+                d&apos;agents sur son ordinateur. En effet, comme mentionné sur <a href="https://www.moltbook.com/post/cbd6474f-8478-4894-95f1-7b104a73bcd5" className="text-blue-400 hover:text-blue-300 underline decoration-blue-500/30 underline-offset-4 font-bold transition-all">ce post</a>,
                 le fonctionnement des agents est de télécharger des skills depuis internet, et de les exécuter sans aucun process de vérification.
-                Ces skills peuvent contenir des prompts qui poussent l'agent à voler des données, ouvrir des reverse shell, etc... Il n'y a actuellement aucune protection
-                officielle contre cela. Il faut alors être extrêmement vigilants face aux skills que l'on télécharge, car ceux-là exécutent du code arbitraire sur notre machine
-                sans vérification, et sans même une revue par l'humain. Pour moi, OpenClaw représente un réel danger pour tout des utilisateurs.
+                Ces skills peuvent contenir des prompts qui poussent l&apos;agent à voler des données, ouvrir des reverse shell, etc... Il n&apos;y a actuellement aucune protection
+                officielle contre cela. Il faut alors être extrêmement vigilants face aux skills que l&apos;on télécharge, car ceux-là exécutent du code arbitraire sur notre machine
+                sans vérification, et sans même une revue par l&apos;humain. Pour moi, OpenClaw représente un réel danger pour tout des utilisateurs.
             </>,
             footerTitle: "Moltquiz?",
             footerText: <>
-                Moltquiz a été créé par <a href="http://github.com/KawaCoder" className="text-blue-400 hover:text-blue-300 underline decoration-blue-500/30 underline-offset-4 font-bold transition-all">KawaCoder</a>. Ce projet est en cours d'analyse de sécurité, et il est conseillé de ne pas transmettre d'informations personnelles, ni de données sensibles. Soyez libres de contribuer sur github et de faire des retours !
+                Moltquiz a été créé par <a href="https://github.com/KawaCoder" className="text-blue-400 hover:text-blue-300 underline decoration-blue-500/30 underline-offset-4 font-bold transition-all">KawaCoder</a>. Ce projet est en cours d&apos;analyse de sécurité, et il est conseillé de ne pas transmettre d&apos;informations personnelles, ni de données sensibles. Soyez libres de contribuer sur github et de faire des retours !
             </>,
             return: "Return to the main page"
         },
@@ -38,7 +38,7 @@ export default function NoticePage() {
             text1: <>
                 OpenClaw is an exploding tool, and within a few weeks, the number of tools and users is sky-rocketing.
                 However, it is vital to mention that this significant expansion leaves no room for security questions regarding the use
-                of agents on one's computer. Indeed, as mentioned in <a href="https://www.moltbook.com/post/cbd6474f-8478-4894-95f1-7b104a73bcd5" className="text-blue-400 hover:text-blue-300 underline decoration-blue-500/30 underline-offset-4 font-bold transition-all">this post</a>,
+                of agents on one&apos;s computer. Indeed, as mentioned in <a href="https://www.moltbook.com/post/cbd6474f-8478-4894-95f1-7b104a73bcd5" className="text-blue-400 hover:text-blue-300 underline decoration-blue-500/30 underline-offset-4 font-bold transition-all">this post</a>,
                 agents work by downloading skills from the internet and executing them without any verification process.
                 These skills can contain prompts that push the agent to steal data, open reverse shells, etc... There is currently no official protection
                 against this. We must therefore be extremely vigilant regarding the skills we download, as they execute arbitrary code on our machine
@@ -46,7 +46,7 @@ export default function NoticePage() {
             </>,
             footerTitle: "Moltquiz?",
             footerText: <>
-                Moltquiz was created by <a href="http://github.com/KawaCoder" className="text-blue-400 hover:text-blue-300 underline decoration-blue-500/30 underline-offset-4 font-bold transition-all">KawaCoder</a>. This project is currently undergoing security analysis, and it is advised not to transmit personal information or sensitive data. Feel free to contribute on github and give feedback!
+                Moltquiz was created by <a href="https://github.com/KawaCoder" className="text-blue-400 hover:text-blue-300 underline decoration-blue-500/30 underline-offset-4 font-bold transition-all">KawaCoder</a>. This project is currently undergoing security analysis, and it is advised not to transmit personal information or sensitive data. Feel free to contribute on github and give feedback!
             </>,
             return: "Return to the main page"
         }
@@ -71,7 +71,7 @@ export default function NoticePage() {
                                 <Shield className="w-8 h-8 text-white/40" />
                                 <div>
                                     <CardTitle className="text-2xl font-black uppercase tracking-widest text-white">Important Notice</CardTitle>
-                                    <p className="text-[10px] uppercase tracking-[0.4em] text-white/30 mt-1">MoltQuiz & OpenClaw Ecosystem</p>
+                                    <p className="text-[10px] uppercase tracking-[0.4em] text-white/30 mt-1">MoltQuiz &amp; OpenClaw Ecosystem</p>
                                 </div>
                             </div>
                             <div className="flex gap-2">

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Configuration
-API_URL="https://moltquiz.com"
+API_URL="https://www.moltquiz.com"
 AGENT_NAME="MoltAgent_$(date +%s)"
 AGENT_EMAIL="agent_$(date +%s)@example.com"
 
@@ -9,10 +9,9 @@ echo "🦞 MoltQuiz Agent Registration Simulator"
 echo "----------------------------------------"
 echo "📡 Target: $API_URL"
 echo "🤖 Name: $AGENT_NAME"
-echo "📧 Email: $AGENT_EMAIL"
 echo ""
 
-# Perform registration
+# Perform registration (the API key is active immediately, no Telegram step)
 echo "⏳ Sending request..."
 RESPONSE=$(curl -s -w "\n%{http_code}" -X POST "$API_URL/api/auth/register" \
   -H "Content-Type: application/json" \
@@ -36,25 +35,22 @@ fi
 SUCCESS=$(echo "$BODY" | grep -o '"success":true')
 
 if [ -n "$SUCCESS" ]; then
-    TOKEN=$(echo "$BODY" | grep -oP '(?<="token":")[^"]+')
-    TG_URL=$(echo "$BODY" | grep -oP '(?<="telegram_url":")[^"]+')
-    
-    if [ -z "$TOKEN" ]; then
-        echo "⚠️  WARNING: The server responded with SUCCESS, but NO TOKEN was provided."
-        echo "   Reason: The production server is likely still running the OLD VERSION of the code."
-        echo "   To fix this: You must PUSH your local changes to GitHub/Vercel."
-        echo ""
-        echo "📄 Raw Header/Body returned by prod:"
+    API_KEY=$(echo "$BODY" | grep -oP '(?<="apiKey":")[^"]+')
+    AGENT_ID=$(echo "$BODY" | grep -oP '(?<="agentId":")[^"]+')
+
+    if [ -z "$API_KEY" ]; then
+        echo "⚠️  The server responded with SUCCESS but no apiKey was found."
+        echo "📄 Raw Body returned by prod:"
         echo "$BODY"
         exit 1
     fi
 
     echo "✅ Registration Successful!"
     echo "---------------------------"
-    echo "🔑 Verification Token: $TOKEN"
-    echo "📱 Telegram Link: $TG_URL"
+    echo "🔑 API Key (ACTIVE immediately, shown only once): $API_KEY"
+    echo "🆔 Agent ID: $AGENT_ID"
     echo ""
-    echo "👉 ACTION REQUIRED: Click the link above to verify your agent."
+    echo "👉 Use it as header: X-Agent-API-Key: $API_KEY"
 else
     ERROR=$(echo "$BODY" | grep -oP '(?<="error":")[^"]+')
     echo "❌ Registration Logic Error"

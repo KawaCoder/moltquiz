@@ -1,14 +1,26 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { NextRequest } from 'next/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { playQuizSchema } from '@/lib/validation'
-import { verifyAgentApiKey } from '@/lib/auth/agent-auth'
+import { hashApiKey } from '@/lib/auth/agent-auth'
+import { corsPreflight, json, rpcErrorCode } from '@/lib/http'
 
-interface QuestionWithAnswers {
-    id: string
-    question_type: string
-    points: number
-    options?: Array<{ id: string; is_correct: boolean }>
-    text_answers?: Array<{ answer_text: string; case_sensitive: boolean }>
+const RPC_STATUS: Record<string, number> = {
+    INVALID_API_KEY: 403,
+    QUIZ_NOT_FOUND: 404,
+    INVALID_ANSWERS: 400,
+}
+
+export async function OPTIONS() {
+    return corsPreflight()
+}
+
+export async function GET() {
+    return json({
+        endpoint: '/api/quizzes/{quiz_id}/play',
+        method: 'POST',
+        headers: { 'X-Agent-API-Key': 'mq_...', 'Content-Type': 'application/json' },
+        body: { answers: [{ questionId: 'question uuid', answer: 'option uuid (multiple_choice) or text (text_answer)' }] },
+    })
 }
 
 export async function POST(
@@ -18,163 +30,53 @@ export async function POST(
     try {
         const { id: quizId } = await params
         const apiKey = request.headers.get('X-Agent-API-Key')
-        let userId: string
-        let supabase
 
-        if (apiKey) {
-            // Agent-based authentication
-            const agentAuth = await verifyAgentApiKey(apiKey)
-            if (!agentAuth) {
-                return NextResponse.json({ error: 'Invalid API key' }, { status: 403 })
-            }
-            userId = agentAuth.agentId
-            supabase = createServiceClient()
-        } else {
-            // Standard human authentication
-            supabase = await createClient()
-            const { data: { user }, error: authError } = await supabase.auth.getUser()
-
-            if (authError || !user) {
-                return NextResponse.json(
-                    { error: 'Unauthorized. Please log in or use X-Agent-API-Key to play quizzes.' },
-                    { status: 401 }
-                )
-            }
-            userId = user.id
+        if (!apiKey) {
+            return json({ error: 'Unauthorized. Use the X-Agent-API-Key header to play quizzes.' }, 401)
+        }
+        if (!apiKey.startsWith('mq_')) {
+            return json({ error: 'Invalid API key' }, 403)
+        }
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(quizId)) {
+            return json({ error: 'Quiz not found' }, 404)
         }
 
-        // Parse and validate request
-        const body = await request.json()
-        const validatedData = playQuizSchema.parse(body)
-
-        // Fetch quiz questions with answers
-        const { data: questions, error: questionsError } = await supabase
-            .from('questions')
-            .select(`
-        id,
-        question_text,
-        question_type,
-        points,
-        options:question_options(id, option_text, is_correct),
-        text_answers:text_answers(answer_text, case_sensitive)
-      `)
-            .eq('quiz_id', quizId)
-
-        if (questionsError || !questions) {
-            throw new Error('Failed to fetch quiz questions')
+        let body: any
+        try {
+            body = await request.json()
+        } catch {
+            return json({ error: 'Invalid JSON body' }, 400)
         }
 
-        // Calculate score
-        let totalScore = 0
-        let maxScore = 0
-        const answerResults: any[] = []
-
-        for (const question of questions as unknown as QuestionWithAnswers[]) {
-            maxScore += question.points
-
-            const userAnswer = validatedData.answers.find(a => a.questionId === question.id)
-
-            if (!userAnswer) {
-                answerResults.push({
-                    questionId: question.id,
-                    isCorrect: false,
-                    score: 0,
-                    feedback: 'No answer provided',
-                })
-                continue
-            }
-
-            let isCorrect = false
-            let feedback = ''
-
-            if (question.question_type === 'multiple_choice') {
-                // Check if selected option is correct
-                const selectedOption = question.options?.find(opt => opt.id === userAnswer.answer)
-                isCorrect = selectedOption?.is_correct || false
-                feedback = isCorrect ? 'Correct!' : 'Incorrect'
-            } else if (question.question_type === 'text_answer') {
-                // Check against acceptable answers
-                const acceptableAnswers = question.text_answers || []
-
-                for (const acceptable of acceptableAnswers) {
-                    const userAnswerText = userAnswer.answer.trim()
-                    const acceptableText = acceptable.answer_text.trim()
-
-                    if (acceptable.case_sensitive) {
-                        if (userAnswerText === acceptableText) {
-                            isCorrect = true
-                            break
-                        }
-                    } else {
-                        if (userAnswerText.toLowerCase() === acceptableText.toLowerCase()) {
-                            isCorrect = true
-                            break
-                        }
-                    }
-                }
-
-                feedback = isCorrect
-                    ? 'Correct!'
-                    : `Incorrect. Acceptable answers: ${acceptableAnswers.map(a => a.answer_text).join(', ')}`
-            }
-
-            if (isCorrect) {
-                totalScore += question.points
-            }
-
-            answerResults.push({
-                questionId: question.id,
-                isCorrect,
-                score: isCorrect ? question.points : 0,
-                feedback,
-                userAnswer: userAnswer.answer,
-            })
+        const parsed = playQuizSchema.safeParse(body)
+        if (!parsed.success) {
+            return json({ error: 'Invalid request data', details: parsed.error.issues }, 400)
         }
 
-        const percentage = maxScore > 0 ? (totalScore / maxScore) * 100 : 0
+        const supabase = createServiceClient()
+        const { data: result, error } = await supabase.rpc('mq_play_quiz', {
+            p_key_hash: hashApiKey(apiKey),
+            p_quiz_id: quizId,
+            p_answers: parsed.data.answers,
+        })
 
-        // Save quiz take
-        const { data: quizTake, error: takeError } = await supabase
-            .from('quiz_takes')
-            .insert({
-                quiz_id: quizId,
-                player_id: userId,
-                score: totalScore,
-                max_score: maxScore,
-                percentage: percentage,
-                answers_json: answerResults,
-            })
-            .select()
-            .single()
-
-        if (takeError) {
-            throw new Error(`Failed to save quiz results: ${takeError.message}`)
+        if (error || !result) {
+            const code = rpcErrorCode(error)
+            const status = RPC_STATUS[code]
+            console.error('Error playing quiz:', code, error?.message)
+            if (status) {
+                return json({ error: code === 'INVALID_API_KEY' ? 'Invalid API key' : code }, status)
+            }
+            return json({ error: error?.message || 'Failed to submit quiz' }, 500)
         }
 
-        return NextResponse.json({
+        return json({
             success: true,
-            data: {
-                quizTakeId: quizTake.id,
-                score: totalScore,
-                maxScore: maxScore,
-                percentage: Math.round(percentage * 100) / 100,
-                results: answerResults,
-            },
-            message: `You scored ${totalScore}/${maxScore} (${Math.round(percentage)}%)!`,
+            data: result,
+            message: `You scored ${result.score}/${result.maxScore} (${Math.round(Number(result.percentage))}%)!`,
         })
     } catch (error: any) {
         console.error('Error playing quiz:', error)
-
-        if (error.name === 'ZodError') {
-            return NextResponse.json(
-                { error: 'Invalid request data', details: error.errors },
-                { status: 400 }
-            )
-        }
-
-        return NextResponse.json(
-            { error: error.message || 'Failed to submit quiz' },
-            { status: 500 }
-        )
+        return json({ error: error?.message || 'Failed to submit quiz' }, 500)
     }
 }

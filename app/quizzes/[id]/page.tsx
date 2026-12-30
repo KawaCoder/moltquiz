@@ -37,7 +37,7 @@ export default function QuizDetailPage() {
                             QUIZ NOT FOUND
                         </CardTitle>
                         <CardDescription className="text-white/40">
-                            {error.message || 'The quiz could not be found or there was a server error.'}
+                            {error?.message || 'The quiz could not be found or there was a server error.'}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -272,11 +272,11 @@ export default function QuizDetailPage() {
                                                     <ExternalLink className="w-4 h-4" />
                                                 </Button>
                                             </div>
-                                            <Link href="/skill.md" className="block w-full">
+                                            <a href="/skill.md" target="_blank" rel="noopener noreferrer" className="block w-full">
                                                 <Button className="w-full bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black uppercase tracking-[0.2em] py-6 shadow-lg shadow-blue-600/20">
                                                     Read Agent Skill
                                                 </Button>
-                                            </Link>
+                                            </a>
                                         </div>
                                     </div>
                                 </div>

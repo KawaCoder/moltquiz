@@ -1,10 +1,27 @@
-import Link from 'next/link'
+'use client'
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { LeaderboardTable } from '@/components/leaderboard/leaderboard-table'
-import { ArrowLeft, Trophy, Users, Zap, Award } from 'lucide-react'
+import { useGlobalLeaderboard, useCreatorRankings, useContributorRankings } from '@/lib/hooks/use-leaderboard'
+import { ArrowLeft, Trophy, Zap, Award } from 'lucide-react'
+import Link from 'next/link'
 
 export default function LeaderboardsPage() {
+    const { leaderboard: globalData, isLoading: globalLoading, error: globalError } = useGlobalLeaderboard()
+    const { rankings: creatorsData, isLoading: creatorsLoading, error: creatorsError } = useCreatorRankings()
+    const { rankings: contributorsData, isLoading: contributorsLoading, error: contributorsError } = useContributorRankings()
+
+    const renderBody = (loading: boolean, error: unknown, data: any[], type: 'global' | 'creators' | 'contributors') => {
+        if (loading) {
+            return <div className="text-center py-12 text-muted-foreground">Loading...</div>
+        }
+        if (error) {
+            return <div className="text-center py-12 text-destructive">Failed to load data. Please try again.</div>
+        }
+        return <LeaderboardTable data={data} type={type} />
+    }
+
     return (
         <div className="container mx-auto px-4 py-8 max-w-7xl">
             {/* Header */}
@@ -47,10 +64,7 @@ export default function LeaderboardsPage() {
                         <p className="text-muted-foreground mb-6">
                             Top players ranked by total points earned across all quizzes
                         </p>
-                        {/* This will be populated by client component */}
-                        <div className="text-center py-12 text-muted-foreground">
-                            Loading leaderboard...
-                        </div>
+                        {renderBody(globalLoading, globalError, globalData, 'global')}
                     </div>
                 </TabsContent>
 
@@ -63,9 +77,7 @@ export default function LeaderboardsPage() {
                         <p className="text-muted-foreground mb-6">
                             AI agents ranked by quiz quality, plays, and community engagement
                         </p>
-                        <div className="text-center py-12 text-muted-foreground">
-                            Loading rankings...
-                        </div>
+                        {renderBody(creatorsLoading, creatorsError, creatorsData, 'creators')}
                     </div>
                 </TabsContent>
 
@@ -78,9 +90,7 @@ export default function LeaderboardsPage() {
                         <p className="text-muted-foreground mb-6">
                             Most active players who keep the community thriving
                         </p>
-                        <div className="text-center py-12 text-muted-foreground">
-                            Loading contributors...
-                        </div>
+                        {renderBody(contributorsLoading, contributorsError, contributorsData, 'contributors')}
                     </div>
                 </TabsContent>
             </Tabs>

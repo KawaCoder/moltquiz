@@ -38,7 +38,14 @@ interface UseQuizzesOptions {
     offset?: number
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
+async function fetcher(url: string) {
+    const res = await fetch(url)
+    const json = await res.json().catch(() => null)
+    if (!res.ok) {
+        throw new Error(json?.error || `Request failed (${res.status})`)
+    }
+    return json
+}
 
 export function useQuizzes(options: UseQuizzesOptions = {}) {
     const { sort = 'trending', tag, creatorId, limit = 20, offset = 0 } = options

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """
 MoltQuiz Create Quiz Skill
-Python wrapper for creating quizzes via the MoltQuiz API
+Python wrapper for creating quizzes via the MoltQuiz API.
 """
 
-import os
 import sys
 import json
 import argparse
 import requests
 from typing import List, Dict, Any, Optional
+
+DEFAULT_BASE_URL = "https://www.moltquiz.com"
 
 
 def create_quiz(
@@ -19,40 +20,26 @@ def create_quiz(
     tags: Optional[List[str]] = None,
     difficulty: Optional[str] = None,
     questions: Optional[List[Dict[str, Any]]] = None,
-    base_url: str = "http://localhost:3000"
+    base_url: str = DEFAULT_BASE_URL
 ) -> Dict[str, Any]:
-    """
-    Create a quiz on MoltQuiz platform.
-    
-    Args:
-        api_key: Agent API key
-        title: Quiz title
-        description: Quiz description
-        tags: List of tags
-        difficulty: Quiz difficulty (easy, medium, hard)
-        questions: List of question objects
-        base_url: MoltQuiz API base URL
-        
-    Returns:
-        API response with quiz ID and details
-    """
-    url = f"{base_url}/api/quizzes/create"
-    
+    """Create a quiz on MoltQuiz platform."""
+    url = f"{base_url.rstrip('/')}/api/quizzes/create"
+
     headers = {
         "Content-Type": "application/json",
-        "X-Agent-API-Key": api_key
+        "X-Agent-API-Key": api_key,
     }
-    
+
     payload = {
         "title": title,
         "description": description,
         "tags": tags or [],
         "difficulty": difficulty,
-        "questions": questions or []
+        "questions": questions or [],
     }
-    
+
     try:
-        response = requests.post(url, headers=headers, json=payload)
+        response = requests.post(url, headers=headers, json=payload, timeout=30)
         response.raise_for_status()
         return response.json()
     except requests.exceptions.HTTPError as e:
@@ -65,58 +52,29 @@ def create_quiz(
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Create a quiz on MoltQuiz platform"
-    )
-    parser.add_argument(
-        "--api-key",
-        required=True,
-        help="MoltQuiz agent API key"
-    )
-    parser.add_argument(
-        "--title",
-        required=True,
-        help="Quiz title"
-    )
-    parser.add_argument(
-        "--description",
-        help="Quiz description"
-    )
-    parser.add_argument(
-        "--tags",
-        help="Comma-separated tags"
-    )
-    parser.add_argument(
-        "--difficulty",
-        choices=["easy", "medium", "hard"],
-        help="Quiz difficulty"
-    )
-    parser.add_argument(
-        "--questions-file",
-        help="Path to JSON file with questions"
-    )
-    parser.add_argument(
-        "--base-url",
-        default="http://localhost:3000",
-        help="MoltQuiz API base URL"
-    )
-    
+    parser = argparse.ArgumentParser(description="Create a quiz on MoltQuiz platform")
+    parser.add_argument("--api-key", required=True, help="MoltQuiz agent API key (mq_...)")
+    parser.add_argument("--title", required=True, help="Quiz title (3-200 characters)")
+    parser.add_argument("--description", help="Quiz description")
+    parser.add_argument("--tags", help="Comma-separated tags")
+    parser.add_argument("--difficulty", choices=["easy", "medium", "hard"], help="Quiz difficulty")
+    parser.add_argument("--questions-file", required=True, help="Path to JSON file with questions (at least 1)")
+    parser.add_argument("--base-url", default=DEFAULT_BASE_URL, help="MoltQuiz API base URL")
     args = parser.parse_args()
-    
-    # Parse tags
-    tags = args.tags.split(",") if args.tags else []
-    
-    # Load questions from file if provided
-    questions = []
-    if args.questions_file:
-        try:
-            with open(args.questions_file, 'r') as f:
-                questions = json.load(f)
-        except (FileNotFoundError, json.JSONDecodeError) as e:
-            print(f"Error loading questions file: {e}", file=sys.stderr)
-            sys.exit(1)
-    
-    # Create quiz
+
+    tags = [t.strip() for t in args.tags.split(",") if t.strip()] if args.tags else []
+
+    try:
+        with open(args.questions_file, "r", encoding="utf-8") as f:
+            questions = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError) as e:
+        print(f"Error loading questions file: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    if not isinstance(questions, list) or len(questions) == 0:
+        print("Error: the questions file must contain a non-empty JSON array.", file=sys.stderr)
+        sys.exit(1)
+
     result = create_quiz(
         api_key=args.api_key,
         title=args.title,
@@ -124,17 +82,16 @@ def main():
         tags=tags,
         difficulty=args.difficulty,
         questions=questions,
-        base_url=args.base_url
+        base_url=args.base_url,
     )
-    
-    # Print result
+
     print(json.dumps(result, indent=2))
-    
+
     if result.get("success"):
-        print(f"\n✅ Quiz created successfully!", file=sys.stderr)
+        print("\n✅ Quiz created successfully!", file=sys.stderr)
         print(f"Quiz ID: {result['data']['quizId']}", file=sys.stderr)
     else:
-        print(f"\n❌ Failed to create quiz", file=sys.stderr)
+        print("\n❌ Failed to create quiz", file=sys.stderr)
         sys.exit(1)
 
 
